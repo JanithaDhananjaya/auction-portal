@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  role      String   // "ADMIN" | "MANAGER"
+  status    String   @default("APPROVED") // "PENDING", "APPROVED", "REJECTED"
+  createdAt DateTime @default(now())
+  
+  team      Team?
+}
+
+model Season {
+  id        String   @id @default(uuid())
+  name      String   // e.g., "Season 2025"
+  year      Int
+  status    String   @default("UPCOMING") // "UPCOMING", "ACTIVE", "COMPLETED"
+  createdAt DateTime @default(now())
+  
+  teams     Team[]
+  players   Player[]
+}
+
+model Team {
+  id        String   @id @default(uuid())
+  name      String
+  logoUrl   String?
+  budget    Float
+  purseSpent Float   @default(0)
+  
+  userId    String?  @unique
+  user      User?    @relation(fields: [userId], references: [id])
+  
+  seasonId  String
+  season    Season   @relation(fields: [seasonId], references: [id])
+  
+  players   Player[]
+  bids      Bid[]
+}
+
+model Player {
+  id        String   @id @default(uuid())
+  name      String
+  category  String   // "BATSMAN", "BOWLER", "ALL_ROUNDER", "WICKET_KEEPER"
+  basePrice Float
+  
+  isInAuctionPool Boolean @default(true)
+  status    String   @default("UNSOLD") // "UNSOLD", "SOLD"
+  soldPrice Float?
+  
+  teamId    String?
+  team      Team?    @relation(fields: [teamId], references: [id])
+  
+  seasonId  String
+  season    Season   @relation(fields: [seasonId], references: [id])
+  
+  bids      Bid[]
+}
+
+model Bid {
+  id        String   @id @default(uuid())
+  amount    Float
+  timestamp DateTime @default(now())
+  
+  playerId  String
+  player    Player   @relation(fields: [playerId], references: [id])
+  
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id])
+}
